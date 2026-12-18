@@ -1,0 +1,31 @@
+.ord{max-width:880px;margin:32px auto 60px;min-height:56vh;color:#193f36}
+.ord-title,.ord-row,.ord-links,.ord-filter{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ord h1,.ord h2{margin:10px 0;font-size:26px}
+.ord h2{font-size:19px}
+.ord button,.ord-links a{background:#174e3f;color:#fff;border:none;padding:9px 16px;border-radius:10px;font-size:14px}
+.ord-filter{justify-content:flex-start;flex-wrap:wrap;gap:6px;margin:24px 0}
+.ord-filter button[aria-pressed=false]{background:transparent;color:#344e43}
+.ord-row,.ord-box{padding:24px;border:1px solid #e0e8de;border-radius:16px;background:white;margin:16px 0;overflow-wrap:anywhere}
+a.ord-row:hover{border-color:#689e85}
+.ord-row strong{font-size:18px}
+.ord-row>div:last-child{text-align:right;flex-shrink:0}
+.ord p,.ord small,.ord-row span{color:#637069;font-size:14px;margin:6px 0}
+.ord-SUCCESS{color:#197154}.ord-PENDING,.ord-FAILED,.ord-box a{color:#bd451b}
+.ord ol{padding:0;margin:18px 0;list-style:none}
+.ord li{display:flex;gap:20px;padding:10px 0;border-top:1px solid #edf0e8}
+.ord li:before{content:"";width:9px;height:9px;border-radius:50%;margin-top:7px;background:#329575;flex-shrink:0}
+.ord time{font-size:13px;font-variant-numeric:tabular-nums;color:#61726a;min-width:170px}
+.ord-links a:last-child{background:#c44a20}
+@media(max-width:700px){.ord{margin-top:16px}.ord-row,.ord-box{padding:14px}.ord-row span,.ord p{font-size:12px}.ord li{display:grid;gap:2px}.ord li:before{display:none}.ord button,.ord-links a{padding:9px 10px;font-size:13px}.ord-row strong{font-size:15px}}
+.ord .pay-tag{display:block;width:max-content;margin:6px 0 0 auto;padding:3px 10px;background:#f3f4f0;color:#52655f;border-radius:6px;font-weight:600}
+.ord .pay-UNPAID{background:#ffede0;color:#b23d16}
+.ord .pay-PAID{background:#e1f4e9;color:#17563e}
+.ord .checkout{background:#fff9f1;border-color:#f1dfcb}
+.ord .checkout .ord-title{flex-wrap:wrap}
+.ord .checkout time{color:#be491d;font-size:17px;font-weight:bold}
+.ord-actions{display:flex;gap:12px;margin-top:18px}
+.ord-actions button[data-action=pay]{background:#c4481e}
+.ord-actions button[data-action=cancel]{background:white;color:#654233;border:1px solid #ead7c4}
+.ord .ord-success-note,.ord .ord-note,.ord #ord-status:not(:empty){background:#e8f4ea;color:#18523d;padding:14px 18px;border-radius:12px}
+.ord .ord-note,.ord #ord-status:not(:empty){background:#fff4e6;color:#92411d}
+@media(max-width:540px){.ord-actions button{flex:1}.ord-filter button{padding:7px 9px}.ord .checkout .ord-title{gap:4px}.ord .ord-row>div:first-child{min-width:0}}

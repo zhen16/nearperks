@@ -1,0 +1,51 @@
+HELP.md
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+.env
+__pycache__/
+*.pyc
+.local/
+
+*.pass
+.env.*
+*.log
+*.pem
+*.key
+
+*.jtl
+*.zip
+/src/main/resources/static/bench.json
+/src/main/resources/static/expiry.json
+/src/main/resources/static/steady.json
+/src/main/resources/static/trade.json

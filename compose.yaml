@@ -1,0 +1,38 @@
+name: nearperks-lab
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${LAB_PASSWORD:?set LAB_PASSWORD}
+      MYSQL_DATABASE: nearperks
+      MYSQL_USER: nearperks
+      MYSQL_PASSWORD: ${LAB_PASSWORD}
+    ports: ["127.0.0.1:13306:3306"]
+    volumes:
+      - ./src/main/resources/db:/docker-entrypoint-initdb.d:ro
+      - mysql-data:/var/lib/mysql
+    command: ["--character-set-server=utf8mb4","--collation-server=utf8mb4_general_ci","--default-time-zone=+08:00"]
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server","--appendonly","yes"]
+    volumes: ["redis-data:/data"]
+    ports: ["127.0.0.1:16379:6379"]
+  kafka:
+    image: apache/kafka:3.9.1
+    ports: ["127.0.0.1:19092:19092"]
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:19092,CONTROLLER://:19093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://127.0.0.1:19092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:19093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+
+
+volumes:
+  mysql-data:
+  redis-data:

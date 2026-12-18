@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>系统架构 · 邻之惠 NearPerks</title>
+  <link rel="stylesheet" href="/tech.css">
+  <script defer src="/tech.js"></script>
+  <link rel="stylesheet" href="/back.css">
+  <script defer src="/back.js"></script>
+</head>
+<body>
+<header class="return-bar"><div class="return-inner">
+  <span class="brand"><i>N</i>邻之惠 <small>NearPerks</small></span>
+  <button type="button" id="goBack">← 返回上一页</button>
+</div></header>
+<main>
+  <section class="map">
+    <small>NEARPERKS　 /　 系统架构</small>
+    <h1>从查询小店到抢券支付</h1>
+    <div class="switch" id="routes" role="group" aria-label="业务链路">
+      <button aria-pressed="true" aria-controls="shop">商铺查询</button>
+      <button aria-pressed="false" aria-controls="order">限时秒杀</button>
+    </div>
+    <div id="shop">
+      <code>GET /shop/{id}　·　local 模式</code>
+      <ol>
+        <li><b>Spring MVC</b>按商铺 ID 查询</li>
+        <li><b>Caffeine</b>本机缓存 25～35 秒，同店并发加载合并</li>
+        <li><b>Redis</b>详情缓存 25～35 分钟，未命中后加锁复查</li>
+        <li><b>MySQL</b>仍未命中才查库，逐层回填商铺信息</li>
+      </ol>
+      <p><b>商铺更新</b>　事务提交后清理 Redis 和本机缓存，再通过 Kafka 通知其他实例清理本地缓存。</p>
+    </div>
+    <div id="order" hidden>
+      <p>在“我的订单”打开订单，可查看预扣、Kafka 确认、消费、事务提交与状态回写的实际记录。记录异步采集，缺失时以订单终态为准。</p>
+      <code>POST /voucher-order/seckill/{id}</code>
+      <ol>
+        <li><b>登录校验</b>按用户限流，读取活动时间缓存，生成订单号</li>
+        <li><b>Redis Lua</b>校验时间与资格，预扣库存，返回订单号</li>
+        <li><b>Kafka</b>后台任务从 ZSet 认领，投递至 Kafka，30 秒未完成可重投，最多尝试 5 次</li>
+        <li><b>MySQL 事务</b>检查重复订单，扣库存、建单并登记待支付状态</li>
+      </ol>
+      <p><b>查单</b>　事务提交后回写 Redis，失败时幂等返还预扣库存。GET /voucher-order/{orderId} 按用户查询，缓存缺失或仍为 PENDING 时再查数据库。</p>
+      <p><b>结算</b>　15 分钟内可模拟支付或取消。到期由 ZSet 触发关单，MySQL 定时扫描兜底。取消或关闭后返还库存，保留同场购买记录。</p>
+    </div>
+  </section>
+</main>
+</body></html>

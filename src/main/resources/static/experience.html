@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>体验验证 · 邻之惠</title>
+  <link rel="stylesheet" href="/nearperks.css">
+  <script defer src="/account.js"></script>
+ <script defer src="/nearperks.js"></script>
+  <link rel="stylesheet" href="/back.css">
+  <script defer src="/back.js"></script>
+</head>
+<body>
+<header class="return-bar"><div class="return-inner">
+  <span class="brand"><i>N</i>邻之惠 <small>NearPerks</small></span>
+  <button type="button" id="goBack">← 返回上一页</button>
+</div></header>
+<main class="wrap">
+  <section class="panel environment">
+    <div class="heading"><h1>体验验证</h1><button class="quiet" id="monitor">刷新状态</button></div>
+    <div id="health" aria-live="polite">正在读取服务状态…</div>
+    <p id="stamp"></p>
+  </section>
+  <section id="cache" class="panel">
+    <div class="heading"><h2>商铺查询记录</h2></div>
+    <p id="lastRead" hidden></p>
+    <div class="picker"><label for="shops">查询店铺</label><select id="shops" disabled><option>正在获取店铺…</option></select>
+      <button id="nextShop" class="quiet">换一家</button>
+    </div>
+    <div class="run"><div class="switch" role="group" aria-label="查询方式"><button id="natural" aria-pressed="true">连续查询</button><button id="compare" aria-pressed="false">分层对照</button></div>
+      <button id="sample" disabled>连续查询 3 次 →</button></div>
+    <p id="explain">按正常顺序读取，命中后停止。换一家尚未访问的店，观察首次查询和后两次的差别。</p>
+    <div id="totals" hidden></div>
+    <div class="matrix"><div class="columns"><span>查询</span><span>Caffeine</span><span>Redis</span><span>MySQL</span><span>读取耗时</span></div>
+    <div id="reads"></div></div>
+    <p id="hint" role="status">点击连续查询，查看这家店的 3 次真实读取记录。</p>
+    <details class="help"><summary>查询说明</summary>命中表示从该层拿到了店铺。未命中会继续往下找，跳过表示该层没有参与此次读取。耗时由后端记录，不含网络。采样会保留已有缓存。</details>
+  </section>
+  <section id="sale" class="panel">
+    <div class="heading"><h2>一人一单验证</h2></div>
+    <p class="intro">再次提交可核对订单号和订单笔数。系统保存最近一次核对结果，模拟交易不扣款。</p>
+  <section class="shop panel">
+    <div><h2 id="name">正在加载商铺…</h2><p id="info" aria-live="polite"></p></div>
+    <button id="refresh" disabled>刷新库存</button>
+    <p id="stockStatus" role="status"></p>
+  </section>
+    <div class="layout">
+    <div id="tickets" aria-live="polite">正在加载优惠券…</div>
+    <section class="orders">
+      <div class="order-head"><h3>我的抢券进度</h3><button id="login">体验登录</button></div>
+      <ol id="steps"><li>体验登录</li><li>取得订单号</li><li>确认结果</li></ol>
+      <p id="notice" role="status"></p>
+      <div id="progress" role="status">暂无订单</div>
+      <details id="logLink" hidden><summary>订单处理记录</summary><div id="logEvents"></div></details>
+      <div id="receipt" hidden></div>
+      <button id="repeat" hidden>再次提交并核对订单</button>
+      <div id="comparison" role="status"></div>
+      <details id="manual"><summary>手动查询订单</summary><form>
+        <label for="number">订单号</label>
+        <div class="row">
+          <input id="number" inputmode="numeric" autocomplete="off" placeholder="输入或粘贴订单号" required pattern="[0-9]+" maxlength="32">
+          <button id="query">查单</button>
+        </div>
+      </form></details>
+    </section>
+  </div>
+  </section>
+</main>
+<footer>NearPerks &nbsp; · &nbsp; 仅供模拟体验</footer>
+</body>
+</html>

@@ -1,0 +1,6 @@
+# Revalidate static pages and assets when opening a demo after a rebuild.
+spring:
+  resources:
+    cache:
+      cachecontrol:
+        no-cache: true

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 272">
+ <circle cx="260" cy="145" r="139" fill="#fff1b9"/>
+ <ellipse cx="246" cy="248" rx="209" ry="11" fill="#efb959"/>
+ <g stroke="#163f36" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+  <path fill="#75bf88" d="M69 239Q32 234 47 210Q20 176 61 172Q65 127 91 160Q128 191 99 222Z"/>
+  <path d="M78 246v-54m0 28-14-13" fill="none"/>
+  <rect x="112" y="93" width="268" height="152" rx="6" fill="#fff9e7"/>
+  <rect x="132" y="143" width="134" height="81" rx="3" fill="#85d8c8"/>
+  <path d="M199 144v79m-67-17h134"/>
+  <path d="m150 184 20-20m-10 25 12-12m53 0 12-12" stroke="white"/>
+  <path fill="#207968" d="M286 245V143h73v102Z"/>
+  <path fill="#9ce1cc" d="M298 156h49v49h-49z"/>
+  <path d="M300 220h7" stroke="#ffe580"/>
+  <rect x="121" y="36" width="250" height="44" rx="10" fill="#165545"/>
+  <text x="246" y="68" text-anchor="middle" fill="#fff8dc" stroke="none" font-family="Arial,sans-serif" font-weight="900" font-size="18">NearPerks</text>
+  <path fill="#ff7344" d="M116 81h256l26 32q-17 35-34 0-17 35-34 0-17 35-34 0-17 35-34 0-17 35-34 0-17 35-34 0-17 35-34 0-17 35-34 0-17 35-34 0Z"/>
+  <path fill="#fff4cf" d="M145 81l-19 32q17 35 34 0l13-32Zm56 0-7 32q17 35 34 0l2-32Zm56 0 5 32q17 35 34 0l-10-32Zm58 0 15 32q17 35 34 0l-20-32Z"/>
+  <g transform="translate(369 159) rotate(10)">
+   <path fill="#ff8357" d="M0 0h80v21a10 10 0 0 0 0 20v21H0V41a10 10 0 0 0 0-20Z"/>
+   <path d="M29 45 51 17" stroke="#fff5d8" stroke-width="6"/>
+   <circle cx="29" cy="20" r="5" fill="#fff5d8" stroke="none"/>
+   <circle cx="51" cy="42" r="5" fill="#fff5d8" stroke="none"/>
+  </g>
+  <path fill="#fff" d="m69 42 6 18 17 6-17 6-6 18-6-18-17-6 17-6Zm344 14 4 12 12 4-12 4-4 12-4-12-12-4 12-4Z"/>
+ </g>
+</svg>

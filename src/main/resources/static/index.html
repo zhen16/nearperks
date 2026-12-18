@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="theme-color" content="#134c3f">
+ <title>邻之惠 NearPerks · 到店优惠</title>
+ <link rel="icon" href="/store.svg">
+ <link rel="stylesheet" href="/market.css">
+ <link rel="stylesheet" href="/orders.css"><script defer src="/account.js"></script>
+ <script src="/orders.js" defer></script>
+ <script src="/market.js" defer></script>
+</head>
+<body>
+<header class="mast">
+ <div>
+  <a href="#home" class="wordmark" aria-label="邻之惠首页"><i>N</i>邻之惠</a>
+  <nav aria-label="主要导航">
+   <a href="#home">首页</a>
+   <a href="#shops">附近好店</a>
+   <a href="#sale">限时秒杀</a>
+   <a href="#orders">我的订单</a>
+  </nav>
+  <form role="search" id="search"><input type="search" aria-label="搜索店铺" maxlength="50" placeholder="搜索店铺、品类或地址"><button aria-label="搜索" type="submit"><svg viewBox="0 0 24 24" width="20" height="20"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg></button></form>
+  <div class="tools"><a href="/experience.html">体验验证</a><a href="/tech.html">系统架构</a></div>
+  <div class="account">
+   <button id="login" aria-controls="accountMenu" aria-expanded="false" disabled>体验登录</button>
+   <div id="accountMenu" hidden>
+    <a href="#orders">我的订单</a>
+    <div id="identities"></div>
+    <button id="addAccount">＋ 新建并切换账号</button>
+    <button id="logout">退出登录</button>
+   </div>
+  </div>
+ </div>
+</header>
+<main id="main" tabindex="-1"></main>
+<p id="flash" role="status" hidden></p>
+<footer class="end"><span>邻之惠　NearPerks</span><span>体验环境，图片仅作示意。模拟抢券不扣款，优惠券不可核销。</span></footer>
+</body>
+</html>
+
