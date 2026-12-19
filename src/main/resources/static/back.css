@@ -1,13 +1,24 @@
 .return-bar{position:sticky;top:0;z-index:8;display:block;padding:0;background:#fff;box-shadow:0 1px 0 #e2e6de}
 .return-inner,.return-inner .brand,.order-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.return-inner{width:min(1120px,92vw);margin:auto;min-height:68px}
+.return-inner{width:min(1120px,92vw,100%);margin:auto;min-height:68px}
 .return-inner .brand{font-size:21px;font-weight:bold;white-space:nowrap}
 .return-inner small{font-size:14px;color:#55776b;letter-spacing:0}
 .return-inner i{background:#f65e35;color:white;width:34px;line-height:34px;text-align:center;border-radius:10px;transform:rotate(-8deg)}
+.return-nav{display:flex;align-items:center;gap:clamp(14px,2vw,26px);min-width:0;white-space:nowrap}
+.return-nav a{display:block;flex:none;padding:10px 0 7px;font-size:14px;font-weight:600;color:#183a33;text-decoration:none;border-bottom:3px solid transparent}
+.return-nav a:hover,.return-nav a[aria-current]{color:#bb421b}
+.return-nav a[aria-current]{border-color:currentColor}
+.return-nav a:focus-visible{outline-offset:-2px}
+@media(max-width:850px){
+.return-inner{flex-wrap:wrap;padding-top:10px;gap:4px}
+.return-nav{order:3;width:100%;justify-content:space-between;overflow-x:auto;gap:9px}
+.return-nav a{font-size:13px}
+html{scroll-padding-top:108px}
+}
 #goBack{margin:0;padding:9px 14px;border:1px solid #cee0d4;border-radius:10px;color:#174e40;background:#fff;cursor:pointer;font:600 14px/1.4 system-ui,'Microsoft YaHei',sans-serif}
 #goBack:hover,#goBack:focus-visible{background:#edf5ee}
 #login{padding:6px 10px;font-size:13px}
 #logLink summary{font-size:14px}
 #logEvents p{font-size:13px;padding:7px 0;border-bottom:1px solid #dfe8e0;white-space:pre-line}
-html{scroll-padding-top:80px}
-@media(max-width:480px){.return-inner{min-height:58px}.return-inner small{display:none}.return-inner .brand{font-size:18px}#goBack{padding:7px 10px}}
+@media(min-width:851px){html{scroll-padding-top:80px}}
+@media(max-width:480px){.return-nav{padding-inline:6px;gap:6px}.return-inner{min-height:58px}.return-inner small{display:none}.return-inner .brand{font-size:18px}#goBack{padding:7px 10px}}

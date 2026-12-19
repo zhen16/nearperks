@@ -17,6 +17,7 @@ a.ord-row:hover{border-color:#689e85}
 .ord time{font-size:13px;font-variant-numeric:tabular-nums;color:#61726a;min-width:170px}
 .ord-links a:last-child{background:#c44a20}
 @media(max-width:700px){.ord{margin-top:16px}.ord-row,.ord-box{padding:14px}.ord-row span,.ord p{font-size:12px}.ord li{display:grid;gap:2px}.ord li:before{display:none}.ord button,.ord-links a{padding:9px 10px;font-size:13px}.ord-row strong{font-size:15px}}
+.ord #ord-status:empty{display:none}
 .ord .pay-tag{display:block;width:max-content;margin:6px 0 0 auto;padding:3px 10px;background:#f3f4f0;color:#52655f;border-radius:6px;font-weight:600}
 .ord .pay-UNPAID{background:#ffede0;color:#b23d16}
 .ord .pay-PAID{background:#e1f4e9;color:#17563e}
@@ -29,3 +30,11 @@ a.ord-row:hover{border-color:#689e85}
 .ord .ord-success-note,.ord .ord-note,.ord #ord-status:not(:empty){background:#e8f4ea;color:#18523d;padding:14px 18px;border-radius:12px}
 .ord .ord-note,.ord #ord-status:not(:empty){background:#fff4e6;color:#92411d}
 @media(max-width:540px){.ord-actions button{flex:1}.ord-filter button{padding:7px 9px}.ord .checkout .ord-title{gap:4px}.ord .ord-row>div:first-child{min-width:0}}
+
+.ord .pay-CANCELLED,.ord .pay-CLOSED{background:#f5eee4;color:#7e4b20}
+@media(max-width:700px){
+ .ord-filter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .ord-filter button{padding:9px 2px}
+}
+
+.ord-row .ord-settled{color:#636b70}

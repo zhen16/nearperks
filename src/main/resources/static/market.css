@@ -129,7 +129,7 @@ a{text-decoration:none;color:inherit}button,input{font:inherit}button{cursor:poi
 #accountMenu #logout{color:#b73f19}
 #identities{border-block:1px solid #edf1ed;margin:4px 0;padding:5px 0}
 #identities small{display:block;color:#607167;padding:3px 12px}
-.market .owned{background:#134c3f;color:white;border-radius:24px;font-size:14px;font-weight:600;padding:10px 21px}
+.market .owned{white-space:nowrap;background:#134c3f;color:white;border-radius:24px;font-size:14px;font-weight:600;padding:10px 21px}
 @media(max-width:620px){.account{margin-left:auto}#login{padding-inline:8px}}
 
 .market .owned:hover{background:#216852}.market .owned:focus-visible{outline:3px solid #f4af88;outline-offset:2px}

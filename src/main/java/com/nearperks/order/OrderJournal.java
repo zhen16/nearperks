@@ -24,7 +24,11 @@ public class OrderJournal {
         DB_COMMITTED("MySQL 订单事务已提交"),
         FINALIZED("Redis 订单状态已确认"),
         RECONCILED("对账完成"),
-        REPLAY("已识别终态订单，跳过重复消费");
+        REPLAY("已识别终态订单，跳过重复消费"),
+        PAID("模拟支付已完成"),
+        CANCELLED("用户已主动取消订单"),
+        CLOSED("超时未支付，系统自动关单"),
+        STOCK_RETURNED("MySQL 与 Redis 库存已回补");
 
         final String label;
         Event(String label) { this.label = label; }

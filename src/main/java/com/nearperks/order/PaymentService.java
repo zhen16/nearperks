@@ -33,14 +33,16 @@ public class PaymentService {
     private final TransactionTemplate tx;
     private final StringRedisTemplate redis;
     private final int timeout;
+    private final OrderJournal journal;
 
     public PaymentService(JdbcTemplate db, PlatformTransactionManager manager, StringRedisTemplate redis,
-                          @Value("${nearperks.payment.timeout-seconds:900}") int timeout) {
+                          OrderJournal journal, @Value("${nearperks.payment.timeout-seconds:900}") int timeout) {
         if (timeout < 1) throw new IllegalArgumentException("支付超时必须大于零");
         this.db = db;
         this.tx = new TransactionTemplate(manager);
         this.redis = redis;
         this.timeout = timeout;
+        this.journal = journal;
     }
 
     @PostConstruct
@@ -97,8 +99,22 @@ public class PaymentService {
         return Result.ok(result);
     }
 
+    @lombok.Value
+    private static class Transition {
+        Payment payment;
+        boolean changed;
+    }
+
+    private void record(long id, OrderJournal.Event event) {
+        try {
+            journal.record(Long.toString(id), event, null, "");
+        } catch (RuntimeException ex) {
+            log.warn("订单 {} 的 {} 事件未能入队", id, event, ex);
+        }
+    }
+
     private Payment transition(long id, Long user, String target) {
-        return tx.execute(transaction -> {
+        Transition result = tx.execute(transaction -> {
             String sql = "SELECT user_id,voucher_id,status,expires_at,stock_returned FROM tb_order_payment " +
                     "WHERE order_id=?" + (user == null ? "" : " AND user_id=?") + " FOR UPDATE";
             Object[] args = user == null ? new Object[]{id} : new Object[]{id,user};
@@ -106,7 +122,7 @@ public class PaymentService {
                     rs.getString(3), rs.getTimestamp(4).toInstant(), rs.getBoolean(5)));
             if (rows.isEmpty()) return null;
             Payment row = rows.get(0);
-            if (!"UNPAID".equals(row.status)) return row;
+            if (!"UNPAID".equals(row.status)) return new Transition(row, false);
             // Compare the database clock after obtaining the lock; a blocked payment cannot beat expiry.
             int changed = 0;
             String next = target;
@@ -119,11 +135,15 @@ public class PaymentService {
                 changed = db.update("UPDATE tb_order_payment SET status='CLOSED' WHERE order_id=? " +
                         "AND status='UNPAID' AND expires_at<=CURRENT_TIMESTAMP(3)", id);
             }
-            if (changed == 0) return row;
+            if (changed == 0) return new Transition(row, false);
             if (!"PAID".equals(next) && db.update("UPDATE tb_seckill_voucher SET stock=stock+1 " +
                     "WHERE voucher_id=?", row.voucher) != 1) throw new IllegalStateException("库存回补失败");
-            return new Payment(id, row.user, row.voucher, next, row.expiry, false);
+            return new Transition(new Payment(id, row.user, row.voucher, next, row.expiry, false), true);
         });
+        // The transaction has committed. Repeated actions and scheduler retries only read the existing state.
+        if (result == null) return null;
+        if (result.changed) record(id, OrderJournal.Event.valueOf(result.payment.status));
+        return result.payment;
     }
 
     // Only after MySQL commit. A lost Redis reply or a failed DB acknowledgement is safe to retry.
@@ -136,8 +156,9 @@ public class PaymentService {
                     "np:seckill:buyers:" + row.voucher, "np:seckill:reservation:" + row.id),
                     Long.toString(row.user), Long.toString(row.id), Long.toString(row.voucher));
             if (Long.valueOf(1L).equals(ack)) {
-                db.update("UPDATE tb_order_payment SET stock_returned=TRUE WHERE order_id=? " +
+                int confirmed = db.update("UPDATE tb_order_payment SET stock_returned=TRUE WHERE order_id=? " +
                         "AND status IN ('CANCELLED','CLOSED') AND stock_returned=FALSE", row.id);
+                if (confirmed == 1) record(row.id, OrderJournal.Event.STOCK_RETURNED);
                 return true;
             }
             log.warn("订单 {} 预扣记录尚未就绪，稍后重试", row.id);

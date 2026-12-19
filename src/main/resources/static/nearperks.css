@@ -11,7 +11,7 @@ a:hover{color:var(--accent)}
 .brand small{color:#55776b;font-size:14px}
 i{background:#f65e35;color:white;width:34px;text-align:center;border-radius:10px;transform:rotate(-8deg)}
 nav{gap:30px;font-size:14px}
-nav a:last-child,small,summary,.more{color:var(--accent)}
+small,summary,.more{color:var(--accent)}
 button,input{font:inherit;font-size:14px;border-radius:11px;padding:10px 18px;border:1px solid transparent}
 button{background:#da5026;color:white;font-weight:600;cursor:pointer;white-space:nowrap}
 button:hover{background:#b13e19}
@@ -157,12 +157,31 @@ select{font-size:14px;flex:1;padding:10px}
 
 .environment h1{font-size:26px}
 .environment .heading{justify-content:space-between}
-#health{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;padding:20px 0}
+#health{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px 8px;padding:20px 0}
 #health div{padding:0 12px;border-left:2px solid #b5ceaf;font-size:13px;color:#56665b}
 #health strong{display:block;font-size:17px;color:#174e3f}
 #health .bad{color:#ad3d13}
 #lastRead{margin-top:14px;border-radius:12px;padding:14px;background:#edf5ec;color:#174e3f}
 #logLink:not([hidden]){display:block;margin:10px 0;color:#ae401b}
-@media(max-width:760px){#health{grid-template-columns:1fr 1fr}#health div:last-child{grid-column:1/-1}nav{font-size:13px}}
+@media(max-width:760px){#health{grid-template-columns:repeat(2,minmax(0,1fr))}#health>div{padding:0 7px}#health>div:nth-child(7){grid-column:1 / -1}nav{font-size:13px}}
 
 .chooseSale{display:inline-block;margin-top:8px;color:#ad3d13;font-size:14px}
+
+@media(min-width:761px){#health>div{grid-column:span 3}#health>div:nth-child(n+5){grid-column:span 4}}
+#health small{display:block;color:#617369;font-size:12px;line-height:1.6;letter-spacing:normal;margin-top:4px}
+#progress[data-state=UNPAID]{color:#884615;background:#fff0d9}
+#progress:is([data-state=CANCELLED],[data-state=CLOSED]){color:#505d5b;background:#e8ece9}
+#progress[data-state=PAID]{color:#145939;background:#deefdf}
+#progress b{display:inline-block;font-size:13px;border-radius:20px;background:#ffffffcb;padding:2px 9px;margin-left:8px}
+#paymentSteps{display:flex;align-items:center;gap:5px;justify-content:space-between;font-size:12px;color:#62746f;margin-top:14px}
+#paymentSteps div{display:grid;gap:3px}
+#paymentSteps span{border-radius:8px;padding:4px 7px;text-align:center;background:#fff;white-space:nowrap}
+#paymentSteps span[aria-current]{background:#145939;color:#fff;font-weight:bold}
+#paymentSteps span:is([data-step=CANCELLED],[data-step=CLOSED])[aria-current]{background:#52615c}
+#paymentSteps [data-step=UNPAID][aria-current]{background:#a04918}
+#payHint,#actionNotice{font-size:13px;margin:10px 0;color:#505d5b}
+#actionNotice{color:#9b391c}
+#actionNotice:empty{display:none}
+#detailOrder{display:inline-block;color:#165746;margin:12px 0;font-weight:600;font-size:14px}
+#quickActions{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:420px){#paymentSteps span{padding:4px}#paymentSteps{gap:2px}}

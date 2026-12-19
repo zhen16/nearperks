@@ -76,6 +76,13 @@ public class DemoController {
         result.put("orderId", id.toString());
         result.put("voucherId", voucher.toString());
         result.put("count", count);
+        result.put("stockReturned", false);
+        db.query("SELECT status,expires_at,stock_returned FROM tb_order_payment " +
+                "WHERE order_id=? AND user_id=? AND voucher_id=?", rs -> {
+            result.put("paymentStatus", rs.getString(1));
+            result.put("expiresAt", rs.getTimestamp(2).toInstant().toString());
+            result.put("stockReturned", rs.getBoolean(3));
+        }, id, user, voucher);
         db.query("SELECT returned_id,order_count,checked_at FROM np_demo_order_check WHERE order_id=? AND user_id=?",
             rs -> {
                 result.put("returnedId", rs.getString(1));
@@ -92,7 +99,10 @@ public class DemoController {
         Map<String,Object> result = new LinkedHashMap<>();
         result.put("localSize", cache.localSize());
         try {
-            result.put("database", Integer.valueOf(1).equals(db.queryForObject("SELECT 1", Integer.class)));
+            Long unpaid = db.queryForObject(
+                    "SELECT COUNT(*) FROM tb_order_payment WHERE status='UNPAID'", Long.class);
+            result.put("database", true);
+            result.put("unpaid", unpaid);
         } catch (RuntimeException ex) {
             result.put("database", false);
         }

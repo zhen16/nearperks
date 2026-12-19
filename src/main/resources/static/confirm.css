@@ -1,0 +1,6 @@
+.np-dialog{border:0;border-radius:20px;color:#183a33;background:#fff;padding:24px;width:min(380px,90vw);box-shadow:0 20px 80px #0b332f26}
+.np-dialog::backdrop{background:#102e2966}
+.np-dialog p{font:600 16px/1.75 system-ui,sans-serif;color:inherit;margin:0 0 22px}
+.np-dialog form>div{display:flex;justify-content:flex-end;gap:10px}
+.np-dialog button{cursor:pointer;border:0;border-radius:24px;font:600 14px/1.5 system-ui,sans-serif;padding:10px 18px;background:#edf3ee;color:#134c3f}
+#confirmAccept{background:#bd431c;color:white}

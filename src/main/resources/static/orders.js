@@ -6,6 +6,11 @@
  function payment(o) {
    return o.status==='SUCCESS' && Object.hasOwn(payments,o.paymentStatus) ? o.paymentStatus : '';
  }
+ const filters={ALL:'全部',PENDING:'处理中',UNPAID:'待支付',PAID:'已支付',CANCELLED:'已取消/超时',FAILED:'抢券失败'};
+ function group(o){
+   const pay=payment(o);
+   return pay==='CLOSED'?'CANCELLED':pay||o.status;
+ }
  function actions(o) {
    const status=payment(o);
    if(!status)return '';
@@ -19,8 +24,10 @@
  function card(o,detail){
    const pay=payment(o);
    const badge=pay?'<span class="pay-tag pay-'+pay+'" data-payment="'+pay+'">'+payments[pay]+'</span>':'';
+   const terminal=pay && pay!=='UNPAID';
+   const result=pay&&!detail?'':'<b class="ord-'+esc(o.status)+(terminal?' ord-settled':'')+'">'+(pay?'建单成功':state(o))+'</b>';
    const tag = detail?'div':'a', href = detail?'':'href="#order/'+esc(o.id)+'"';
-   return '<'+tag+' '+href+' class="ord-row"><div><strong>'+esc(o.title||'活动券')+'</strong><p>'+esc(o.shopName||'')+' · '+esc(o.createdAt?.slice(0,19)||'时间待确认')+'</p><span>订单号 '+esc(o.id)+'</span></div><div><b class="ord-'+esc(o.status)+'">'+(pay?'建单成功':state(o))+'</b>'+badge+'<p>'+(o.payValue==null?'':'券价 ¥'+(o.payValue/100).toFixed(2))+'</p>'+(detail?'':'<span>查看详情 ›</span>')+'</div></'+tag+'>';
+   return '<'+tag+' '+href+' class="ord-row"><div><strong>'+esc(o.title||'活动券')+'</strong><p>'+esc(o.shopName||'')+' · '+esc(o.createdAt?.slice(0,19)||'时间待确认')+'</p><span>订单号 '+esc(o.id)+'</span></div><div>'+result+badge+'<p>'+(o.payValue==null?'':'券价 ¥'+(o.payValue/100).toFixed(2))+'</p>'+(detail?'':'<span>查看详情 ›</span>')+'</div></'+tag+'>';
  }
  window.renderOrders=async (root,id)=>{
    const {api,login}=window.np;
@@ -61,9 +68,9 @@
      };
    }
    function renderList(rows){
-     const selected=rows.filter(o=>filter==='ALL'||filter===o.status||filter===payment(o));
+     const selected=rows.filter(o=>filter==='ALL'||filter===group(o));
      root.innerHTML='<div class="ord-title"><h1>我的订单</h1><button data-sync>刷新订单</button></div><p>当前体验账号最近 50 笔订单</p><div class="ord-filter">'+
-       Object.entries({ALL:'全部',PENDING:'处理中',SUCCESS:'建单成功',FAILED:'抢券失败',...payments}).map(([k,label])=>'<button data-filter="'+k+'" aria-pressed="'+(filter===k)+'">'+label+'</button>').join('')+'</div>'+
+       Object.entries(filters).map(([k,label])=>'<button data-filter="'+k+'" aria-pressed="'+(filter===k)+'">'+label+'</button>').join('')+'</div>'+
        (selected.length?selected.map(o=>card(o,false)).join(''):'<div class="ord-box">暂无相关订单　<a href="#sale">看看今日优惠 →</a></div>');
      root.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;renderList(rows)});
    }
@@ -78,7 +85,10 @@
    }
    async function act(action){
      if(!id||working||!active()||!['pay','cancel'].includes(action))return;
-     if(action==='cancel'&&!confirm('确定取消这笔订单？取消后不可再次抢购本场优惠券。'))return;
+     if(action==='cancel'){
+       if(!await window.npConfirm('取消后库存会返还，本场活动不能再次抢券。确认取消这笔订单？','确认取消订单'))return;
+       if(!active()||working||!root.querySelector('[data-action="cancel"]:enabled'))return;
+     }
      working=true;
      clearTimeout(timer);
      clearInterval(countdown);
@@ -111,10 +121,15 @@
          return;
        }
        const pending=result.status==='PENDING', events=result.events||[];
-       const more=pending ? n<15 : n<4 && !['KAFKA_ACK','FINALIZED'].every(k=>events.some(e=>e.type===k));
+       const pay=payment(result), terminal=pay && pay!=='UNPAID';
+       const has=type=>events.some(e=>e.type===type);
+       const awaitingStock=['CANCELLED','CLOSED'].includes(pay) && (!result.stockReturned||!has('STOCK_RETURNED'));
+       const awaitingPayment=terminal && !has(pay);
+       const awaitingOrder=n<4 && (!has('KAFKA_ACK')||!has('FINALIZED'));
+       const more=pending ? n<15 : awaitingOrder || (n<8 && (awaitingStock||awaitingPayment));
+       if(terminal)note='';
        renderDetail(result,more);
-       const awaitingStock=['CANCELLED','CLOSED'].includes(payment(result)) && !result.stockReturned;
-       if(more || (awaitingStock && n<8))timer=setTimeout(()=>read(n+1),pending?1500:1200);
+       if(more)timer=setTimeout(()=>read(n+1),pending?1500:1200);
        startCountdown();
      } catch(e){
        if(!active()||run!==seq)return;

@@ -44,7 +44,7 @@
     closeMenu();
     if(!button||auth||buying)return;
     const action=button.id==='logout'?'logout':button.id==='addAccount'?'new':'switch';
-    if(action==='logout'&&!confirm('退出后将忘记本浏览器的全部体验账号，无法再打开这些账号的订单。确认退出？'))return;
+    if(action==='logout'&&!await window.npConfirm('退出后将忘记本浏览器的全部体验账号，无法再打开这些账号的订单。确认退出？','确认退出'))return;
     try{
       await account(action,button.dataset.account);
       if(location.hash.startsWith('#order/'))history.replaceState(null,'','#orders');
@@ -138,7 +138,7 @@
   }
   function ownedLabel(order){
     if(order.status==='PENDING')return '查看进度';
-    return ({UNPAID:'去支付',PAID:'已支付 · 查看',CANCELLED:'已取消 · 查看',CLOSED:'已关闭 · 查看'})[order.paymentStatus]||'查看订单';
+    return ({UNPAID:'去支付',PAID:'已支付 · 查看',CANCELLED:'已取消 · 查看',CLOSED:'超时关闭 · 查看'})[order.paymentStatus]||'查看订单';
   }
   function card(v,shop,detail=false){
     const state=phase(v), stock=Math.max(0,Number(v.stock)||0);

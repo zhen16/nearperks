@@ -4,15 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>体验验证 · 邻之惠</title>
-  <link rel="stylesheet" href="/nearperks.css">
+  <link rel="stylesheet" href="/nearperks.css?v=20261219-2">
+  <link rel="stylesheet" href="/confirm.css">
+  <script defer src="/confirm.js"></script>
   <script defer src="/account.js"></script>
  <script defer src="/nearperks.js"></script>
-  <link rel="stylesheet" href="/back.css">
+  <link rel="stylesheet" href="/back.css?v=20261219-2">
   <script defer src="/back.js"></script>
 </head>
 <body>
 <header class="return-bar"><div class="return-inner">
-  <span class="brand"><i>N</i>邻之惠 <small>NearPerks</small></span>
+  <a class="brand" href="/" aria-label="邻之惠首页"><i>N</i>邻之惠 <small>NearPerks</small></a>
+  <nav class="return-nav" aria-label="主导航">
+    <a href="/#home">首页</a>
+    <a href="/#sale">限时秒杀</a>
+    <a href="/#orders">我的订单</a>
+    <a href="/experience.html" aria-current="page">体验验证</a>
+    <a href="/tech.html">系统架构</a>
+  </nav>
   <button type="button" id="goBack">← 返回上一页</button>
 </div></header>
 <main class="wrap">
@@ -51,6 +60,15 @@
       <ol id="steps"><li>体验登录</li><li>取得订单号</li><li>确认结果</li></ol>
       <p id="notice" role="status"></p>
       <div id="progress" role="status">暂无订单</div>
+      <section id="paymentBox" hidden aria-label="支付状态">
+        <div id="paymentSteps"><span>预扣落库</span> → <span data-step="UNPAID">待支付</span> →
+          <div><span data-step="PAID">已支付</span><span data-step="CANCELLED">已取消</span><span data-step="CLOSED">超时关闭</span></div>
+        </div>
+        <p id="payHint"></p>
+        <div id="quickActions"><button id="quickPay">模拟支付</button><button id="quickCancel" class="quiet">取消订单</button></div>
+      </section>
+      <a id="detailOrder" hidden>前往订单详情 →</a>
+      <p id="actionNotice" role="status"></p>
       <details id="logLink" hidden><summary>订单处理记录</summary><div id="logEvents"></div></details>
       <div id="receipt" hidden></div>
       <button id="repeat" hidden>再次提交并核对订单</button>

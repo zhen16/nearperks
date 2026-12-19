@@ -19,6 +19,7 @@ const repeat = byId('repeat'), comparison = byId('comparison'), proof = byId('re
 function controls() {
   steps[0].classList.toggle('done',!!token);
   repeat.disabled = busy;
+  byId('quickPay').disabled=byId('quickCancel').disabled=busy;
   login.disabled = busy || !!token;
   login.textContent = token ? '已体验登录' : '体验登录';
   notice.hidden = !!token;
@@ -74,6 +75,7 @@ function yuan(cents) {
   return cents == null ? '待定' : '¥' + (Number(cents) / 100).toFixed(2);
 }
 
+const ownedTickets=new Map();
 function renderVoucher(voucher) {
   const card = add(tickets, 'article', '');
   card.className = 'ticket';
@@ -106,7 +108,19 @@ function renderVoucher(voucher) {
   const actionButton = add(action, 'button', '立即抢券');
   actionButton.dataset.voucher = voucher.id;
   actionButton.onclick = () => {
-    if (receipt && String(voucher.id) === receipt.voucherId) return verify();
+    if (receipt && String(voucher.id) === receipt.voucherId) {
+      repeat.focus({preventScroll:true});
+      repeat.scrollIntoView({block:'center'});
+      return;
+    }
+    const owned=ownedTickets.get(String(voucher.id));
+    if(owned && token){
+      stop();
+      number.value=owned;
+      query(owned,generation);
+      progress.scrollIntoView({block:'center'});
+      return;
+    }
     submit(voucher.id);
   };
   add(action, 'p', voucher.stock == null ? '限时秒杀' : '剩余 ' + voucher.stock + ' 张');
@@ -222,7 +236,8 @@ async function loadShop() {
 
 function markTicket() {
   for (const button of tickets.querySelectorAll('[data-voucher]')) {
-    button.textContent = receipt && button.dataset.voucher === receipt.voucherId ? '再次提交' : '立即抢券';
+    const known=receipt?.voucherId===button.dataset.voucher;
+    button.textContent=known || (token && ownedTickets.has(button.dataset.voucher))?'前往核对':'立即抢券';
   }
 }
 
@@ -231,6 +246,91 @@ async function readReceipt(id) {
   if (data?.orderId !== id || !data.voucherId || !Number.isInteger(data.count)) throw new Error('订单回执不完整');
   return data;
 }
+
+const paymentNames={UNPAID:'待支付',PAID:'已支付',CANCELLED:'已取消',CLOSED:'超时关闭'};
+const payPanel=byId('paymentBox'), detailLink=byId('detailOrder'), actionNotice=byId('actionNotice');
+let payTimer, paymentRequest=0, eventRequest=0;
+function paymentView(data,attempt=0){
+  clearTimeout(payTimer);
+  ownedTickets.set(data.voucherId,data.orderId);
+  const state=data.paymentStatus;
+  const known=Object.hasOwn(paymentNames,state);
+  show('订单 '+data.orderId+'\n建单成功',known?state:'SUCCESS');
+  detailLink.hidden=false;
+  detailLink.href='/#order/'+data.orderId;
+  payPanel.hidden=!known;
+  if(!known)return;
+  add(progress,'b',paymentNames[state]);
+  for(const item of payPanel.querySelectorAll('[data-step]')){
+    if(item.dataset.step===state)item.setAttribute('aria-current','step');
+    else item.removeAttribute('aria-current');
+  }
+  const waiting=state==='UNPAID', released=state==='CANCELLED'||state==='CLOSED';
+  const end=Date.parse(data.expiresAt);
+  const due=waiting && Number.isFinite(end) && end<=Date.now();
+  byId('quickActions').hidden=!waiting || due;
+  byId('payHint').textContent=released?
+    (data.stockReturned?'库存已回补。':'正在确认库存回补。')+'本场已领过，不能再次抢券。':
+    waiting?(due?'支付时间已到，正在确认关单状态。':Number.isFinite(end)?
+      '请在 '+new Date(end).toLocaleString('zh-CN',{hour12:false})+' 前完成模拟支付。':'请在订单到期前完成模拟支付。'):
+    '模拟支付已完成，未实际扣款。';
+  if(attempt<10 && (waiting && Number.isFinite(end) || released && !data.stockReturned)){
+    payTimer=setTimeout(()=>syncPayment(data.orderId,attempt+1),waiting&&!due?Math.min(end-Date.now()+300,2147483647):1800);
+  }
+}
+async function syncPayment(id,attempt=0,force=false){
+  if(!receipt || receipt.orderId!==id || !token)return;
+  const seq=++paymentRequest,version=generation;
+  try{
+    const data=await readReceipt(id);
+    if(seq!==paymentRequest || version!==generation || receipt?.orderId!==id)return;
+    const changed=data.paymentStatus!==receipt.paymentStatus || data.stockReturned!==receipt.stockReturned;
+    receipt=data;
+    paymentView(data,attempt);
+    if(data.paymentStatus && data.paymentStatus!=='UNPAID')actionNotice.textContent='';
+    renderCheck(data);
+    if(changed || force){
+      if(!refresh.hidden && previousList?.some(v=>String(v.id)===data.voucherId))load();
+      checkStatus();
+      if(byId('logLink').open)loadOrderEvents();
+    }
+    saveSnapshot();
+  }catch(error){
+    if(seq!==paymentRequest || version!==generation)return;
+    if(!token){stop();show('登录已失效，请重新登录。');return}
+    actionNotice.textContent='状态更新失败，请手动查单。'+error.message;
+    byId('quickActions').hidden=true;
+  }
+}
+async function changePayment(action){
+  if(busy || !token || receipt?.paymentStatus!=='UNPAID')return;
+  const id=receipt.orderId;
+  if(action==='cancel' && !await window.npConfirm('取消后库存将返还，本场不能再次抢券。确认取消这笔订单？','确认取消'))return;
+  if(busy || receipt?.orderId!==id || receipt.paymentStatus!=='UNPAID')return;
+  busy=true;
+  controls();
+  clearTimeout(payTimer);
+  paymentRequest++;
+  actionNotice.textContent='';
+  try{
+    await api('/voucher-order/'+id+'/'+action,'POST');
+  }catch(e){
+    actionNotice.textContent=e.message;
+  }finally{
+    if(token)await syncPayment(id,0,true);
+    else {stop();show('登录已失效，请重新登录。')}
+    busy=false;
+    controls();
+  }
+}
+byId('quickPay').onclick=()=>changePayment('pay');
+byId('quickCancel').onclick=()=>changePayment('cancel');
+window.addEventListener('pageshow',e=>{
+  if(e.persisted && receipt && !busy)syncPayment(receipt.orderId);
+});
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden && receipt && !busy && receipt.paymentStatus==='UNPAID')syncPayment(receipt.orderId);
+});
 
 function renderCheck(data) {
   if (!data.returnedId) return;
@@ -259,7 +359,7 @@ function restoreSnapshot(id) {
     .find(x=>x.receipt.orderId===id && Date.now()-x.time<30*60*1000)} catch {}
   if(!saved)return false;
   receipt=saved.receipt;
-  show('订单 '+id+'\n抢券成功（模拟）','SUCCESS');
+  paymentView(receipt);
   byId('logLink').hidden=false;
   byId('logLink').dataset.order=id;
   proof.textContent='上次查单 · MySQL 已落库 · 本人该券 '+receipt.count+' 笔订单';
@@ -276,6 +376,8 @@ function restoreSnapshot(id) {
   markTicket();
   stockStatus.textContent='上次库存 · '+saved.stock.replace(/^上次库存 · /,'');
   refresh.disabled=false;
+  if(!receipt.paymentStatus || receipt.paymentStatus==='UNPAID' ||
+      (['CANCELLED','CLOSED'].includes(receipt.paymentStatus) && !receipt.stockReturned))syncPayment(id);
   return true;
 }
 
@@ -283,6 +385,9 @@ function restoreSnapshot(id) {
 async function verify() {
   if (busy || !receipt || !token) return;
   const first = receipt;
+  clearTimeout(payTimer);
+  paymentRequest++;
+  actionNotice.textContent='';
   busy = true;
   controls();
   repeat.textContent = '正在核对…';
@@ -292,11 +397,18 @@ async function verify() {
     const data = await api('/voucher-order/verify/'+first.orderId,'POST');
     if(data.orderId!==first.orderId || !data.returnedId)throw new Error('未取得核对结果');
     receipt=data;
+    paymentView(data);
+    if(first.paymentStatus!==data.paymentStatus || first.stockReturned!==data.stockReturned){
+      if(!refresh.hidden)load();
+      checkStatus();
+    }
+    if(byId('logLink').open)loadOrderEvents();
     renderCheck(data);
     saveSnapshot();
   } catch (e) {
     comparison.dataset.match = 'false';
     comparison.textContent = '未完成核对，' + e.message;
+    if(token && receipt===first)paymentView(first);
     if (!token) { stop(); show('登录已过期，请重新登录后再试。'); }
   } finally {
     busy = false;
@@ -307,6 +419,11 @@ async function verify() {
 }
 
 function stop() {
+  clearTimeout(payTimer);
+  paymentRequest++;
+  eventRequest++;
+  payPanel.hidden=detailLink.hidden=true;
+  actionNotice.textContent='';
   clearTimeout(timer);
   receipt = null;
   byId('logLink').open=false;
@@ -319,7 +436,7 @@ function stop() {
 
 function show(text, state = '') {
   steps[1].classList.toggle('done',text.startsWith('订单 '));
-  steps[2].className = state === 'SUCCESS' ? 'done' : state === 'FAILED' ? 'failed' : '';
+  steps[2].className = state === 'SUCCESS' || Object.hasOwn(paymentNames,state) ? 'done' : state === 'FAILED' ? 'failed' : '';
   progress.dataset.state = state;
   progress.textContent = text;
 }
@@ -368,11 +485,14 @@ async function query(id, version, count = 1) {
     if(byId('logLink').open) loadOrderEvents();
     switch (order?.status) {
       case 'SUCCESS':
-        show(prefix + '抢券成功（模拟）', 'SUCCESS');
+        show(prefix + '建单成功', 'SUCCESS');
         try {
           const data = await readReceipt(id);
           if (version !== generation) return;
           receipt = data;
+          paymentView(data);
+          if(byId('logLink').open)loadOrderEvents();
+          checkStatus();
           renderCheck(data);
           sessionStorage.setItem('nearperks.order',id);
           if(data.voucherId!=='101' || currentShop!==1 || refresh.hidden)focusVoucher(data.voucherId).catch(()=>{if(!previousList){loadShop();load();}});
@@ -431,7 +551,15 @@ guest.run('resume').then(value=>{
     if(!restoreSnapshot(number.value))query(number.value,generation).finally(()=>{
       if(!receipt && !previousList){loadShop();load();}
     });
-  } else {loadShop();load();}
+  } else {
+    loadShop();
+    load();
+    if(token)api('/voucher-order/history').then(rows=>{
+      if(token!==value)return;
+      for(const row of rows)if(row.status==='SUCCESS')ownedTickets.set(String(row.voucherId),row.id);
+      markTicket();
+    }).catch(()=>{}); // The reservation script still enforces ownership.
+  }
 }).catch(()=>{
   busy=false;
   token=null;
@@ -551,41 +679,51 @@ sample.onclick = async () => {
 catalog();
 
 const monitor=byId('monitor'),health=byId('health');
+let statusRequest=0;
 async function checkStatus(){
+  const request=++statusRequest;
   monitor.disabled=true;
   try{
     const state=await api('/demo/status');
+    if(request!==statusRequest)return;
     health.replaceChildren();
-    for(const [title,value,ok] of [
+    for(const [title,value,ok,description] of [
       ['MySQL',state.database?'查询正常':'查询失败',state.database],
       ['Redis',state.redis?'读取正常':'读取失败',state.redis],
       ['Caffeine 本地缓存',state.localSize+' 条',true],
       ['Kafka 订单监听器',state.consumer?'运行中':'未运行',state.consumer],
       ['异常待核对',state.alerts==null?'暂不可用':state.alerts+' 笔',state.alerts===0],
-      ['待处理订单',state.pending==null?'暂不可用':state.pending+' 笔',state.pending!=null]
+      ['异步在途订单',state.pending==null?'暂不可用':state.pending+' 笔',state.pending!=null,'等待投递 Kafka 或落库确认，通常为 0。'],
+      ['当前待支付',state.unpaid==null?'暂不可用':state.unpaid+' 笔',state.unpaid!=null,'已建单，15 分钟内未支付将自动关闭。']
     ]){
       const box=add(health,'div',title);
       add(box,'strong',value).className=ok?'':'bad';
+      if(description)add(box,'small',description);
     }
-    byId('stamp').textContent='更新于 '+new Date().toLocaleTimeString('zh-CN')+' · 待处理含等待投递和等待确认的订单。';
-  }catch(e){health.textContent=e.message;byId('stamp').textContent='';}
-  finally{monitor.disabled=false}
+    byId('stamp').textContent='更新于 '+new Date().toLocaleTimeString('zh-CN')+' · 统计范围为全部体验账号。';
+  }catch(e){if(request!==statusRequest)return;health.textContent=e.message;byId('stamp').textContent='';}
+  finally{if(request===statusRequest)monitor.disabled=false}
 }
 monitor.onclick=checkStatus;
 checkStatus();
 
-async function loadOrderEvents(){
+async function loadOrderEvents(attempt=0){
+  const request=++eventRequest;
   const log=byId('logLink'), box=byId('logEvents'), id=log.dataset.order;
   const version=generation;
   if (!log.open || !id) return;
-  box.textContent='正在读取…';
+  if(!attempt)box.textContent='正在读取…';
   try {
     const data=await api('/voucher-order/history/'+id);
-    if (version!==generation) return;
+    if (request!==eventRequest || version!==generation || !log.open) return;
     box.textContent=data.events?.length?'':'暂无处理记录';
     for (const event of data.events||[]) add(box,'p',event.time+'\n'+event.label);
+    const expected=data.stockReturned?'STOCK_RETURNED':data.paymentStatus;
+    if(attempt<6 && expected && expected!=='UNPAID' && !data.events?.some(e=>e.type===expected)){
+      setTimeout(()=>{if(request===eventRequest && version===generation && log.open)loadOrderEvents(attempt+1)},600);
+    }
   } catch(error) {
-    if (version===generation) box.textContent=error.message;
+    if (version===generation && request===eventRequest) box.textContent=error.message;
   }
 }
-byId('logLink').ontoggle=loadOrderEvents;
+byId('logLink').ontoggle=()=>loadOrderEvents();
